@@ -1,210 +1,244 @@
-import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import { Button } from '../ui/button'
-import { Avatar, AvatarImage } from '../ui/avatar'
-import { BriefcaseBusiness, BuildingIcon, Home, HomeIcon, LogOut, Menu, MenuIcon, SearchCheck, User2 } from 'lucide-react'
-import { useDispatch, useSelector } from 'react-redux'
-import { toast } from 'sonner'
-import axios from 'axios'
-import { USER_API_END_POINT } from '@/utils/constant'
-import { setUser } from '@/redux/authSlice'
-import { setSearchedQuery } from '@/redux/jobSlice'
-import { motion } from "framer-motion"
+import React, { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Button } from "../ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import {
+  BriefcaseBusiness,
+  Building2,
+  Home as HomeIcon,
+  LogOut,
+  Menu,
+  SearchCheck,
+  User2,
+  X,
+} from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "sonner";
+import axios from "axios";
+import { USER_API_END_POINT } from "@/utils/constant";
+import { setUser } from "@/redux/authSlice";
+import { setSearchedQuery } from "@/redux/jobSlice";
+import PageContainer from "./PageContainer";
+import { cn } from "@/lib/utils";
+
+const getInitials = (name = "") =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "U";
 
 const Navbar = () => {
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-    const { user } = useSelector(store => store.auth);
+  const { user } = useSelector((store) => store.auth);
 
-
-    const logoutHandler = async () => {
-        try {
-            const response = await axios.post(`${USER_API_END_POINT}/logout`, {
-                withCredentials: true
-            })
-            if (response.data.success) {
-                dispatch(setUser(null));
-                navigate('/');
-                toast.success(response.data.message);
-            }
-
-        } catch (error) {
-            console.log(error);
-            toast.error(error.response.data.message);
-        }
+  const logoutHandler = async () => {
+    try {
+      const response = await axios.post(`${USER_API_END_POINT}/logout`, {}, {
+        withCredentials: true,
+      });
+      if (response.data.success) {
+        dispatch(setUser(null));
+        setMobileMenuOpen(false);
+        navigate("/");
+        toast.success(response.data.message);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error?.response?.data?.message || "Failed to log out");
     }
+  };
 
+  const resetQuery = () => {
+    dispatch(setSearchedQuery(""));
+  };
 
-    const resetQuery = () => {
-        dispatch(setSearchedQuery(''))
-    }
+  const isRecruiter = user?.role === "recruiter";
 
+  const navItems = isRecruiter
+    ? [
+        { label: "Companies", to: "/admin/companies", icon: Building2 },
+        { label: "Jobs", to: "/admin/jobs", icon: BriefcaseBusiness },
+      ]
+    : [
+        { label: "Home", to: "/", icon: HomeIcon, onClick: resetQuery },
+        { label: "Jobs", to: "/jobs", icon: BriefcaseBusiness },
+        { label: "Browse", to: "/browse", icon: SearchCheck, onClick: resetQuery },
+      ];
 
-    return (
-        <div className='bg-white overflow-hidden'>
-            <div className='flex items-center justify-between mx-auto h-16 max-sm:px-3 sm:px-[5%] lg:px-[10%]'>
-                <div onClick={() => navigate("/")} className='cursor-pointer'>
-                    <h1 className='max-sm:text-lg text-2xl font-bold'>Job <span className='text-[#F83002]'>Portal</span> </h1>
+  return (
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <PageContainer className="flex h-16 items-center justify-between gap-4">
+        <Link to="/" onClick={resetQuery} className="flex items-center gap-2 shrink-0">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-sm shadow-xs">
+            JH
+          </span>
+          <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Job<span className="text-[var(--brand-accent)]">Hunt</span>
+          </span>
+        </Link>
+
+        <div className="flex items-center gap-6">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/"}
+                onClick={item.onClick}
+                className={({ isActive }) =>
+                  cn(
+                    "px-3.5 py-2 rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-accent text-accent-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          {!user ? (
+            <div className="hidden sm:flex items-center gap-2.5">
+              <Button variant="outline" asChild className="cursor-pointer">
+                <Link to="/login">Login</Link>
+              </Button>
+              <Button asChild className="cursor-pointer bg-primary hover:bg-[#5b30a6]">
+                <Link to="/signup">Sign up</Link>
+              </Button>
+            </div>
+          ) : (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="rounded-full ring-2 ring-transparent hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-primary transition cursor-pointer"
+                >
+                  <Avatar className="size-9 border border-border">
+                    <AvatarImage src={user?.profile?.profilePhoto} alt={user?.fullname || "Profile"} />
+                    <AvatarFallback className="bg-secondary text-primary font-semibold text-xs">
+                      {getInitials(user?.fullname)}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 p-4">
+                <div className="flex items-center gap-3 pb-3 border-b border-border">
+                  <Avatar className="size-10 border border-border">
+                    <AvatarImage src={user?.profile?.profilePhoto} alt={user?.fullname || "Profile"} />
+                    <AvatarFallback className="bg-secondary text-primary font-semibold text-xs">
+                      {getInitials(user?.fullname)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <h4 className="font-semibold text-sm text-foreground truncate">
+                      {user?.fullname}
+                    </h4>
+                    <p className="text-xs text-muted-foreground line-clamp-1">
+                      {user?.profile?.bio || user?.email}
+                    </p>
+                  </div>
                 </div>
-                <div className='flex items-center gap-12 max-sm:gap-5'>
-                    <ul className='flex font-medium items-center gap-5 max-sm:hidden'>
-                        {
-                            user && user.role === "recruiter"
-                                ?
-                                <>
-                                    <li><Link to="/admin/companies">Companies</Link></li>
-                                    <li><Link to="/admin/jobs">Jobs</Link></li>
-                                </>
-                                : (
-                                    <>
-                                        <motion.li onClick={resetQuery}><Link to="/">Home</Link></motion.li>
-                                        <li><Link to="/jobs">Jobs</Link></li>
-                                        <li onClick={resetQuery}><Link to="/browse">Browse</Link></li>
-                                    </>
-                                )
+
+                <div className="flex flex-col gap-1 pt-2">
+                  {user?.role === "student" && (
+                    <Button variant="ghost" asChild className="justify-start gap-2.5 h-9 px-2.5">
+                      <Link to="/profile">
+                        <User2 className="size-4 text-muted-foreground" />
+                        <span>View Profile</span>
+                      </Link>
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={logoutHandler}
+                    className="justify-start gap-2.5 h-9 px-2.5 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                  >
+                    <LogOut className="size-4" />
+                    <span>Logout</span>
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+
+          <div className="md:hidden">
+            <Popover open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Toggle navigation menu"
+                  className="cursor-pointer"
+                >
+                  {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-64 p-3 md:hidden">
+                <nav className="flex flex-col gap-1">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === "/"}
+                        onClick={() => {
+                          item.onClick?.();
+                          setMobileMenuOpen(false);
+                        }}
+                        className={({ isActive }) =>
+                          cn(
+                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                            isActive
+                              ? "bg-accent text-accent-foreground font-semibold"
+                              : "text-foreground hover:bg-muted"
+                          )
                         }
-                    </ul>
+                      >
+                        <Icon className="size-4 text-muted-foreground" />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </nav>
 
+                {!user && (
+                  <div className="mt-3 pt-3 border-t border-border flex flex-col gap-2 sm:hidden">
+                    <Button
+                      variant="outline"
+                      asChild
+                      className="w-full"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Link to="/login">Login</Link>
+                    </Button>
+                    <Button
+                      asChild
+                      className="w-full bg-primary hover:bg-[#5b30a6]"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Link to="/signup">Sign up</Link>
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+      </PageContainer>
+    </header>
+  );
+};
 
-                    {
-                        !user
-                            ?
-                            <div className='flex items-center gap-2'>
-                                <Link to="/login">
-                                    <Button className="cursor-pointer" variant="outline">Login</Button>
-                                </Link>
-                                <Link to="/signup">
-                                    <Button className="bg-[#6A38C2] hover:bg-[#5b30a6] cursor-pointer">Signup</Button>
-                                </Link>
-                            </div>
-                            :
-                            <div>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Avatar className="cursor-pointer">
-                                            {
-                                                user?.profile?.profilePhoto
-                                                    ?
-                                                    <AvatarImage src={user?.profile?.profilePhoto} alt="profile" />
-                                                    :
-                                                    <AvatarImage src="https://github.com/shadcn.png" alt="profile" />
-                                            }
-                                        </Avatar>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-80">
-                                        <div>
-                                            <div className='flex gap-4 space-y-2'>
-                                                <Avatar className="cursor-pointer">
-                                                    {
-                                                        user?.profile?.profilePhoto
-                                                            ?
-                                                            <AvatarImage src={user?.profile?.profilePhoto} alt="profile" />
-                                                            :
-                                                            <AvatarImage src="https://github.com/shadcn.png" alt="profile" />
-                                                    }
-                                                </Avatar>
-                                                <div>
-                                                    <h4 className='font-bold'>{user?.fullname}</h4>
-                                                    <p className='text-sm text-muted-foreground'>
-                                                        {user?.profile?.bio}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className='flex flex-col my-2 text-gray-600'>
-                                                {
-                                                    user && user?.role === "student" &&
-                                                    (
-                                                        <div className='flex w-fit items-center gap-2 cursor-pointer'>
-                                                            <User2 />
-                                                            <Button className="cursor-pointer" variant="link"><Link to="/profile">View Profile</Link></Button>
-                                                        </div>
-                                                    )
-                                                }
-
-                                                <div className='flex w-fit items-center gap-2 cursor-pointer'>
-                                                    <LogOut />
-                                                    <Button onClick={logoutHandler} className="cursor-pointer" variant="link">Logout</Button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </PopoverContent>
-                                </Popover>
-                            </div >
-                    }
-
-                    <div className='sm:hidden'>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Avatar className="cursor-pointer">
-                                    {
-                                        <MenuIcon className='mt-1' />
-                                    }
-                                </Avatar>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-80">
-                                <div>
-                                    {
-                                        user && user.role === "recruiter"
-                                            ?
-                                            <div className='flex flex-col gap-3'>
-                                                <div onClick={() => navigate("/admin/companies")} className='flex items-center gap-3'>
-                                                    <BuildingIcon className='size-5' />
-                                                    <p className='text-lg font-medium cursor-pointer'>Companies</p>
-                                                </div>
-
-                                                <div onClick={() => navigate("/admin/jobs")} className='flex items-center gap-3 cursor-pointer'>
-                                                    <BriefcaseBusiness />
-                                                    <p className='text-lg font-medium' to="/admin/jobs">Jobs</p>
-                                                </div>
-                                            </div>
-                                            : (
-                                                <>
-                                                    <div className='flex flex-col gap-3'>
-                                                        <div
-                                                            onClick={() => {
-                                                                navigate("/")
-                                                                dispatch(setSearchedQuery(""))
-                                                            }}
-                                                            className='flex items-center gap-3 cursor-pointer'>
-                                                            <HomeIcon className='size-5' />
-                                                            <p className='text-lg font-medium'>Home</p>
-                                                        </div>
-
-                                                        <div onClick={() => navigate("/jobs")} className='flex items-center gap-3 cursor-pointer'>
-                                                            <BriefcaseBusiness />
-                                                            <p className='text-lg font-medium' to="/admin/jobs">Jobs</p>
-                                                        </div>
-
-                                                        <div
-                                                            onClick={() => {
-                                                                navigate("/browse")
-                                                                dispatch(setSearchedQuery(""))
-                                                            }}
-                                                            className='flex items-center gap-3 cursor-pointer'>
-                                                            <SearchCheck />
-                                                            <p className='text-lg font-medium' to="/admin/jobs">Browse</p>
-                                                        </div>
-                                                    </div>
-
-                                                </>
-                                            )
-                                    }
-                                </div>
-                            </PopoverContent>
-                        </Popover>
-
-                    </div>
-
-
-                </div >
-            </div >
-        </div >
-
-    )
-}
-
-export default Navbar
-
-
+export default Navbar;

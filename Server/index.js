@@ -1,4 +1,5 @@
 import express from "express";
+import dns from "dns";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -8,6 +9,14 @@ import companyRouter from "./routes/company.routes.js";
 import jobRouter from "./routes/job.routes.js";
 import applicantionRouter from "./routes/application.routes.js";
 dotenv.config({});
+
+// Local Windows workaround when Node's c-ares falls back to 127.0.0.1; never runs in production
+if (process.platform === "win32" && process.env.NODE_ENV !== "production") {
+    const servers = dns.getServers();
+    if (servers.length === 0 || servers.every((s) => s === "127.0.0.1" || s === "::1")) {
+        dns.setServers(["8.8.8.8", "1.1.1.1"]);
+    }
+}
 
 const app = express();
 

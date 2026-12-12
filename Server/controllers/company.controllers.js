@@ -107,7 +107,14 @@ export const updateCompany = async (req, res) => {
         }
 
         const updateData = {
-            companyName, description, website, location, logo
+            companyName,
+            description,
+            website,
+            location,
+        };
+
+        if (logo) {
+            updateData.logo = logo;
         }
 
         const company = await Company.findByIdAndUpdate(req.params.id, updateData, { new: true });

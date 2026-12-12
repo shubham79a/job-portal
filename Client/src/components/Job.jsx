@@ -1,73 +1,112 @@
-import React from 'react'
-import { Button } from './ui/button'
-import { Bookmark } from 'lucide-react'
-import { Avatar, AvatarImage } from './ui/avatar'
-import { Badge } from './ui/badge'
-import { useNavigate } from 'react-router-dom'
+import React, { useState } from "react";
+import { Button } from "./ui/button";
+import { Bookmark, MapPin } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { useNavigate } from "react-router-dom";
+import JobBadges from "./shared/JobBadges";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+const daysAgoFunction = (mongodbTime) => {
+  if (!mongodbTime) return 0;
+  const createdAt = new Date(mongodbTime);
+  const currentDate = new Date();
+  const differenceInTime = currentDate.getTime() - createdAt.getTime();
+  return Math.max(0, Math.floor(differenceInTime / (1000 * 3600 * 24)));
+};
 
 const Job = ({ job }) => {
+  const navigate = useNavigate();
+  const [saved, setSaved] = useState(false);
 
-    const navigate = useNavigate();
-    // const jobId = "e8ut7yt845y95y56";
+  const daysAgo = daysAgoFunction(job?.createdAt);
+  const companyName = job?.company?.companyName || "Company";
 
-    const daysAgoFunction = (mongodbTime) => {
-        const createdAt = new Date(mongodbTime);
-        const currentDate = new Date();
-        const differenceInTime = currentDate.getTime() - createdAt.getTime();
-        const differenceInDays = differenceInTime / (1000 * 3600 * 24);
-        return Math.floor(differenceInDays);
-    }
+  const toggleSave = () => {
+    setSaved((prev) => {
+      const next = !prev;
+      toast.success(next ? "Job saved for later" : "Removed from saved jobs");
+      return next;
+    });
+  };
 
-
-    return (
-        <div className='p-5 rounded-md shadow-xl bg-white border border-gray-100 hover:scale-105 transition-all duration-500 '>
-            <div className='flex justify-between items-center'>
-                <p className='text-sm text-gray-500'>
-                    {daysAgoFunction(job?.createdAt) === 0 ? "Today" : `${daysAgoFunction(job?.createdAt)} days ago`}
-                </p>
-                <Button variant="outline" className="rounded-full" size="icon"><Bookmark /></Button>
-            </div>
-
-            <div className='flex gap-2 items-center my-2'>
-                <Button variant="outline" size="icon" className="p-6" >
-                    <Avatar>
-                        <AvatarImage
-                            src={job?.company?.logo || "https://th.bing.com/th/id/OIP.NU9zscMHAn83CpLA9fDjrgHaHa?rs=1&pid=ImgDetMain"}
-                        />
-                    </Avatar>
-                </Button>
-                <div>
-                    <h1 className='font-medium text-lg md:text-xl'>{job?.company?.companyName}</h1>
-                    <p className='text-sm text-gray-600'>India</p>
-                </div>
-            </div>
-
-            <div className=''>
-                <h1 className='font-bold text-lg my-2 '>{job?.title}</h1>
-                <p className='text-sm text-gray-600'>{job?.description}</p>
-
-            </div>
-
-            <div className='flex items-center gap-2 mt-4'>
-                <Badge className="text-blue-700 font-bold" variant="ghost">
-                    {job?.position} positions
-                </Badge>
-                <Badge className="text-[#F83002] font-bold" variant="ghost">
-                    {job?.jobType}
-                </Badge>
-                <Badge className="text-[#7209b7] font-bold" variant="ghost">
-                    {job?.salary} LPA
-                </Badge>
-
-            </div>
-
-            <div className='flex items-center gap-4 mt-4'>
-                <Button className="cursor-pointer" onClick={() => navigate(`/description/${job._id}`)} variant="outline">Details</Button>
-                <Button className="bg-[#7209b7] cursor-pointer">Save For Later</Button>
-            </div>
-
+  return (
+    <article className="flex h-full flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">
+            {daysAgo === 0 ? "Posted today" : `${daysAgo}d ago`}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={toggleSave}
+            aria-label={saved ? "Unsave job" : "Save job"}
+            className={cn(
+              "size-8 rounded-full cursor-pointer",
+              saved ? "text-primary bg-accent" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Bookmark className={cn("size-4", saved && "fill-current")} />
+          </Button>
         </div>
-    )
-}
 
-export default Job
+        <div className="mt-3 flex items-center gap-3">
+          <Avatar className="size-11 rounded-lg border border-border shrink-0">
+            <AvatarImage src={job?.company?.logo} alt={companyName} className="object-cover" />
+            <AvatarFallback className="rounded-lg bg-secondary text-primary font-semibold text-sm">
+              {companyName.slice(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h3 className="font-semibold text-base text-foreground truncate">{companyName}</h3>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate">{job?.location || "India"}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <h4 className="font-bold text-lg text-foreground line-clamp-1">{job?.title}</h4>
+          <p className="mt-1 text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+            {job?.description}
+          </p>
+        </div>
+
+        <JobBadges
+          position={job?.position}
+          jobType={job?.jobType}
+          salary={job?.salary}
+          className="mt-4"
+        />
+      </div>
+
+      <div className="mt-5 flex items-center gap-3 pt-4 border-t border-border/60">
+        <Button
+          type="button"
+          className="flex-1 cursor-pointer"
+          onClick={() => navigate(`/description/${job._id}`)}
+          variant="outline"
+        >
+          Details
+        </Button>
+        <Button
+          type="button"
+          onClick={toggleSave}
+          className={cn(
+            "flex-1 cursor-pointer",
+            saved
+              ? "bg-secondary text-primary hover:bg-secondary/80"
+              : "bg-primary hover:bg-[#5b30a6] text-primary-foreground"
+          )}
+        >
+          {saved ? "Saved" : "Save For Later"}
+        </Button>
+      </div>
+    </article>
+  );
+};
+
+export default Job;

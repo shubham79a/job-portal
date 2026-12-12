@@ -1,34 +1,40 @@
-import { setAllJobs } from '@/redux/jobSlice'
-import { JOB_API_END_POINT } from '@/utils/constant'
-import axios from 'axios'
-import React, { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { setAllJobs } from "@/redux/jobSlice";
+import { JOB_API_END_POINT } from "@/utils/constant";
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
 
 const useGetAllJobs = () => {
-    const dispatch = useDispatch();
+  const dispatch = useDispatch();
+  const [loading, setLoading] = useState(false);
 
-    const { searchedQuery } = useSelector(store => store.job)
+  useEffect(() => {
+    let isMounted = true;
 
-    useEffect(() => {
-        const fetchAllJobs = async () => {
-            console.log(searchedQuery);
-            
-            try {
-                const response = await axios.get(`${JOB_API_END_POINT}/get?keyword=${searchedQuery}`, {
-                    withCredentials: true
-                });
-                if (response.data.success) {
-                    dispatch(setAllJobs(response.data.jobs))
-                }
-            } catch (error) {
-                console.error(error);
-            }
+    const fetchAllJobs = async () => {
+      try {
+        setLoading(true);
+        const response = await axios.get(`${JOB_API_END_POINT}/get`, {
+          withCredentials: true,
+        });
+        if (isMounted && response.data.success) {
+          dispatch(setAllJobs(response.data.jobs));
         }
-        fetchAllJobs();
-    }, [])
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
 
+    fetchAllJobs();
 
+    return () => {
+      isMounted = false;
+    };
+  }, [dispatch]);
 
-}
+  return { loading };
+};
 
-export default useGetAllJobs
+export default useGetAllJobs;

@@ -1,120 +1,182 @@
-import React, { useState } from 'react'
-import Navbar from './shared/Navbar';
-import { Avatar, AvatarImage } from './ui/avatar';
-import { Button } from './ui/button';
-import { Contact, Mail, Pen } from 'lucide-react';
-import { Badge } from './ui/badge';
-import { Label } from './ui/label';
-import AppliedJobTable from './AppliedJobTable';
-import UpdateProfileDialog from './UpdateProfileDialog';
-import { useSelector } from 'react-redux';
-import useGetAppliedJobs from '@/hooks/useGetAppliedJobs';
-import Footer from './shared/Footer';
-import { motion } from "framer-motion"
-const skills = ["HTML", "CSS", "JAVASCRIPT", "REACTJS"];
+import React, { useEffect, useMemo, useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Button } from "./ui/button";
+import { Contact, FileText, Mail, Pen } from "lucide-react";
+import { Badge } from "./ui/badge";
+import AppliedJobTable from "./AppliedJobTable";
+import UpdateProfileDialog from "./UpdateProfileDialog";
+import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import useGetAppliedJobs from "@/hooks/useGetAppliedJobs";
+import { motion as Motion } from "framer-motion";
+import PageContainer from "./shared/PageContainer";
 
+const getInitials = (name = "") =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "U";
 
 function Profile() {
+  const navigate = useNavigate();
+  const { loading } = useGetAppliedJobs();
 
-    useGetAppliedJobs();
+  const [open, setOpen] = useState(false);
+  const { user } = useSelector((store) => store.auth);
+  const { allAppliedJobs } = useSelector((store) => store.job);
 
-    const [open, setOpen] = useState(false)
-    const { user } = useSelector(store => store.auth);
+  useEffect(() => {
+    if (!user) {
+      navigate("/login");
+    } else if (user.role === "recruiter") {
+      navigate("/admin/companies");
+    }
+  }, [user, navigate]);
 
-    return (
-        <>
-            <Navbar />
+  const skills = useMemo(
+    () => (user?.profile?.skills || []).map((s) => s?.trim()).filter(Boolean),
+    [user?.profile?.skills]
+  );
 
-            <motion.div
-                initial={{ opacity: 0.2, y: 100 }}
-                transition={{ duration: 1 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{}}
-                className='w-full px-[6%] max-sm:px-[2%]'>
-                <div className=' bg-white border border-gray-200 rounded-2xl my-5 p-8 max-sm:p-4 '>
-                    <div className='flex justify-between'>
-                        <div className='flex items-center gap-4'>
+  const summary = useMemo(() => {
+    const apps = allAppliedJobs || [];
+    return apps.reduce(
+      (acc, item) => {
+        const status = item?.status?.toLowerCase() || "pending";
+        acc.total += 1;
+        if (status === "accepted") acc.accepted += 1;
+        else if (status === "rejected") acc.rejected += 1;
+        else acc.pending += 1;
+        return acc;
+      },
+      { total: 0, pending: 0, accepted: 0, rejected: 0 }
+    );
+  }, [allAppliedJobs]);
 
-                            <Avatar className="cursor-pointer w-24 h-24 max-sm:w-8 max-sm:h-8">
-                                {
-                                    user?.profile?.profilePhoto
-                                        ?
-                                        <AvatarImage src={user?.profile?.profilePhoto} alt="profile" />
-                                        :
-                                        <AvatarImage src="https://github.com/shadcn.png" alt="profile" />
-                                }
-                            </Avatar>
+  if (!user || user.role === "recruiter") {
+    return null;
+  }
 
-
-                            <div>
-                                <h1 className='font-bold text-xl max-sm:text-lg'>{user?.fullname}</h1>
-                                <p className='max-sm:text-sm text-muted-foreground'>{user?.profile?.bio}</p>
-                            </div>
-
-                        </div>
-                        <Button onClick={() => setOpen(true)} className="text-right max-sm:w-6 max-sm:h-6" variant="outline">
-                            <Pen />
-                        </Button>
-                    </div>
-
-                    <div className='my-5'>
-                        <div className='flex items-center gap-3 my-2'>
-                            <Mail />
-                            <span>{user?.email}</span>
-                        </div>
-                        <div className='flex items-center gap-3 my-2'>
-                            <Contact />
-                            <span>{user?.phoneNumber}</span>
-                        </div>
-
-
-                        <div className='my-5'>
-                            <h1 className='text-md font-bold mb-1'>Skills</h1>
-                            <div className='flex items-center gap-2 flex-wrap'>
-                                {
-                                    user?.profile?.skills.length !== 0
-                                        ?
-                                        user?.profile?.skills.map((item, index) => (
-                                            <Badge key={index} >{item}</Badge>
-                                        ))
-                                        :
-                                        <span>NA</span>
-                                }
-                            </div>
-                        </div>
-
-                        <div className='grid w-full items-center gap-1.5'>
-                            <Label className="text-md font-bold">Resume</Label>
-                            {
-                                user?.profile?.resume ? <a target='blank' href={user?.profile?.resume} className='text-blue-500 w-full hover:underline cursor-pointer'>{user?.profile?.resumeOriginalName}</a>
-                                    : <span>NA</span>
-                            }
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-            </motion.div>
-
-            <div className='bg-white rounded-2xl mx-[10%] max-sm:mx-[6%] mt-7 mb-14'>
-                <h1 className='font-bold text-lg my-5'>Applied Job</h1>
-                {/* table */}
-                <AppliedJobTable />
+  return (
+    <PageContainer className="py-8 sm:py-10 max-w-5xl space-y-8">
+      <Motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <Avatar className="size-16 sm:size-20 border border-border shrink-0">
+              <AvatarImage src={user?.profile?.profilePhoto} alt={user?.fullname || "Profile"} />
+              <AvatarFallback className="bg-secondary text-primary font-bold text-lg">
+                {getInitials(user?.fullname)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate">
+                  {user?.fullname}
+                </h1>
+                <Badge variant="secondary" className="capitalize font-medium">
+                  {user?.role}
+                </Badge>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {user?.profile?.bio || "Add a short bio to stand out to recruiters."}
+              </p>
             </div>
+          </div>
 
+          <Button
+            type="button"
+            onClick={() => setOpen(true)}
+            variant="outline"
+            className="w-fit gap-2 cursor-pointer"
+          >
+            <Pen className="size-4" />
+            <span>Edit Profile</span>
+          </Button>
+        </div>
 
-            {/* update profile */}
-            <UpdateProfileDialog open={open} setOpen={setOpen} />
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-6 border-t border-border">
+          <div className="flex items-center gap-3 text-sm text-foreground">
+            <Mail className="size-4 text-muted-foreground shrink-0" />
+            <span className="truncate">{user?.email || "NA"}</span>
+          </div>
+          <div className="flex items-center gap-3 text-sm text-foreground">
+            <Contact className="size-4 text-muted-foreground shrink-0" />
+            <span>{user?.phoneNumber || "NA"}</span>
+          </div>
+        </div>
 
-            <Footer />
+        <div className="mt-6 space-y-2">
+          <h2 className="text-sm font-semibold text-foreground">Skills</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {skills.length > 0 ? (
+              skills.map((item, index) => (
+                <Badge
+                  key={`${item}-${index}`}
+                  variant="secondary"
+                  className="px-3 py-1 font-medium"
+                >
+                  {item}
+                </Badge>
+              ))
+            ) : (
+              <span className="text-sm text-muted-foreground">No skills added yet.</span>
+            )}
+          </div>
+        </div>
 
+        <div className="mt-6 space-y-1.5">
+          <h2 className="text-sm font-semibold text-foreground">Resume</h2>
+          {user?.profile?.resume ? (
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href={user.profile.resume}
+              className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+            >
+              <FileText className="size-4" />
+              <span>{user?.profile?.resumeOriginalName || "View Resume"}</span>
+            </a>
+          ) : (
+            <span className="text-sm text-muted-foreground">No resume uploaded.</span>
+          )}
+        </div>
+      </Motion.section>
 
+      <section className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Applied Jobs</h2>
+            <p className="text-sm text-muted-foreground">
+              Track the status of your recent applications.
+            </p>
+          </div>
 
-        </>
-    )
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <Badge variant="outline">Total: {summary.total}</Badge>
+            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200/70">
+              Pending: {summary.pending}
+            </Badge>
+            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200/70">
+              Accepted: {summary.accepted}
+            </Badge>
+            <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200/70">
+              Rejected: {summary.rejected}
+            </Badge>
+          </div>
+        </div>
+        <AppliedJobTable loading={loading} />
+      </section>
+
+      <UpdateProfileDialog open={open} setOpen={setOpen} />
+    </PageContainer>
+  );
 }
 
 export default Profile;
-
