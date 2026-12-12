@@ -22,6 +22,8 @@ import { setSearchedQuery } from "@/redux/jobSlice";
 import PageContainer from "./PageContainer";
 import { cn } from "@/lib/utils";
 
+const DEFAULT_AVATAR = "https://github.com/shadcn.png";
+
 const getInitials = (name = "") =>
   name
     .split(" ")
@@ -123,7 +125,10 @@ const Navbar = () => {
                   className="rounded-full ring-2 ring-transparent hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-primary transition cursor-pointer"
                 >
                   <Avatar className="size-9 border border-border">
-                    <AvatarImage src={user?.profile?.profilePhoto} alt={user?.fullname || "Profile"} />
+                    <AvatarImage
+                      src={user?.profile?.profilePhoto || DEFAULT_AVATAR}
+                      alt={user?.fullname || "Profile"}
+                    />
                     <AvatarFallback className="bg-secondary text-primary font-semibold text-xs">
                       {getInitials(user?.fullname)}
                     </AvatarFallback>
@@ -133,7 +138,10 @@ const Navbar = () => {
               <PopoverContent align="end" className="w-72 p-4">
                 <div className="flex items-center gap-3 pb-3 border-b border-border">
                   <Avatar className="size-10 border border-border">
-                    <AvatarImage src={user?.profile?.profilePhoto} alt={user?.fullname || "Profile"} />
+                    <AvatarImage
+                      src={user?.profile?.profilePhoto || DEFAULT_AVATAR}
+                      alt={user?.fullname || "Profile"}
+                    />
                     <AvatarFallback className="bg-secondary text-primary font-semibold text-xs">
                       {getInitials(user?.fullname)}
                     </AvatarFallback>

@@ -26,7 +26,8 @@ const JobDescription = () => {
   const { user } = useSelector((state) => state.auth);
 
   const isInitiallyApplied =
-    singleJob?.applications?.some((application) => application.applicant === user?._id) || false;
+    Boolean(user?._id) &&
+    (singleJob?.applications?.some((application) => application.applicant === user._id) || false);
 
   const [isApplied, setIsApplied] = useState(isInitiallyApplied);
 
@@ -34,6 +35,12 @@ const JobDescription = () => {
   const jobId = params.id;
 
   const applyJobHandler = async () => {
+    if (!user) {
+      toast.error("Please login to apply for this job");
+      navigate("/login");
+      return;
+    }
+
     try {
       const response = await axios.post(
         `${APPLICANT_API_END_POINT}/apply/${jobId}`,
@@ -67,7 +74,10 @@ const JobDescription = () => {
         if (response.data.success) {
           dispatch(setSingleJob(response.data.job));
           setIsApplied(
-            response.data.job.applications.some((application) => application.applicant === user?._id)
+            Boolean(user?._id) &&
+              response.data.job.applications.some(
+                (application) => application.applicant === user._id
+              )
           );
         }
       } catch (error) {
@@ -76,6 +86,8 @@ const JobDescription = () => {
     };
     fetchSingleJobDescription();
   }, [jobId, dispatch, user?._id]);
+
+  const hasApplied = Boolean(user?._id && isApplied);
 
   const details = [
     { icon: BriefcaseBusiness, label: "Role", value: singleJob?.title || "—" },
@@ -139,16 +151,16 @@ const JobDescription = () => {
 
           <Button
             type="button"
-            onClick={isApplied ? undefined : applyJobHandler}
-            disabled={isApplied}
+            onClick={hasApplied ? undefined : applyJobHandler}
+            disabled={hasApplied}
             size="lg"
             className={
-              isApplied
+              hasApplied
                 ? "bg-muted text-muted-foreground cursor-not-allowed shrink-0"
                 : "bg-primary hover:bg-[#5b30a6] cursor-pointer shrink-0"
             }
           >
-            {isApplied ? (
+            {hasApplied ? (
               <>
                 <CheckCircle2 className="size-4 mr-1.5" />
                 Already Applied

@@ -1,13 +1,12 @@
 import express from "express";
 import { applyJob, getApplicants, getAppliedJobs, updateStatus } from "../controllers/application.controllers.js";
-import authUser from "../middlewares/authUser.js";
+import authUser, { requireRole } from "../middlewares/authUser.js";
 
-const applicantionRouter = express.Router()
+const applicantionRouter = express.Router();
 
-applicantionRouter.post("/apply/:id", authUser, applyJob);
-applicantionRouter.get("/get", authUser, getAppliedJobs);
-applicantionRouter.get("/:id/applicants", authUser, getApplicants);
-applicantionRouter.post("/status/:id/update", authUser, updateStatus);
-
+applicantionRouter.post("/apply/:id", authUser, requireRole("student"), applyJob);
+applicantionRouter.get("/get", authUser, requireRole("student"), getAppliedJobs);
+applicantionRouter.get("/:id/applicants", authUser, requireRole("recruiter"), getApplicants);
+applicantionRouter.post("/status/:id/update", authUser, requireRole("recruiter"), updateStatus);
 
 export default applicantionRouter;

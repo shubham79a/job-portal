@@ -52,7 +52,11 @@ export const register = async (req, res) => {
         })
 
     } catch (error) {
-        console.log(error)
+        console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 
@@ -119,6 +123,10 @@ export const login = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 
@@ -140,6 +148,10 @@ export const logout = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 
@@ -148,22 +160,35 @@ export const updateProfile = async (req, res) => {
     try {
 
         const { fullname, email, phoneNumber, bio, skills } = req.body;
-        const file = req.file
+        const resumeFile = req.files?.file?.[0] || req.file;
+        const photoFile = req.files?.profilePhoto?.[0];
 
         let cloudResponse = "";
+        let photoCloudResponse = "";
 
-        // file upload
-        if (file) {
-            const fileUri = getDataUri(file);
+        // resume upload
+        if (resumeFile) {
+            const fileUri = getDataUri(resumeFile);
             cloudResponse = await cloudinary.uploader.upload(fileUri.content, {
                 resource_type: 'auto',
             });
         }
 
+        // profile photo upload
+        if (photoFile) {
+            const photoUri = getDataUri(photoFile);
+            photoCloudResponse = await cloudinary.uploader.upload(photoUri.content, {
+                resource_type: 'image',
+            });
+        }
 
-        let skillsArray
+
+        let skillsArray;
         if (skills) {
-            skillsArray = skills.split(",");
+            skillsArray = skills
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean);
         }
 
         const userId = req.id;
@@ -184,9 +209,14 @@ export const updateProfile = async (req, res) => {
         if (skills) user.profile.skills = skillsArray;
 
         // resume upload
-        if (file && cloudResponse) {
+        if (resumeFile && cloudResponse) {
             user.profile.resume = cloudResponse.secure_url;
-            user.profile.resumeOriginalName = file.originalname;
+            user.profile.resumeOriginalName = resumeFile.originalname;
+        }
+
+        // profile photo upload
+        if (photoFile && photoCloudResponse) {
+            user.profile.profilePhoto = photoCloudResponse.secure_url;
         }
 
         await user.save();
@@ -211,6 +241,10 @@ export const updateProfile = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 

@@ -10,12 +10,14 @@ import {
 import { Label } from "./ui/label";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
-import { FileUp, Loader2 } from "lucide-react";
+import { FileUp, ImagePlus, Loader2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import { USER_API_END_POINT } from "@/utils/constant";
 import { setUser } from "@/redux/authSlice";
 import { toast } from "sonner";
+
+const DEFAULT_AVATAR = "https://github.com/shadcn.png";
 
 const formatSkillsInput = (skills) =>
   (skills || [])
@@ -27,6 +29,7 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(false);
   const { user } = useSelector((store) => store.auth);
+  const [photoPreview, setPhotoPreview] = useState("");
 
   const [input, setInput] = useState({
     fullname: user?.fullname || "",
@@ -35,6 +38,7 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
     bio: user?.profile?.bio || "",
     skills: formatSkillsInput(user?.profile?.skills),
     file: null,
+    profilePhoto: null,
   });
 
   useEffect(() => {
@@ -46,9 +50,17 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
         bio: user?.profile?.bio || "",
         skills: formatSkillsInput(user?.profile?.skills),
         file: null,
+        profilePhoto: null,
       });
+      setPhotoPreview("");
     }
   }, [open, user]);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
 
   const changeEventHandler = (e) => {
     setInput({ ...input, [e.target.name]: e.target.value });
@@ -57,6 +69,14 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
   const fileChangeHandler = (e) => {
     const file = e.target.files?.[0];
     setInput({ ...input, file: file || null });
+  };
+
+  const photoChangeHandler = (e) => {
+    const photo = e.target.files?.[0];
+    setInput({ ...input, profilePhoto: photo || null });
+    if (photo) {
+      setPhotoPreview(URL.createObjectURL(photo));
+    }
   };
 
   const submitHandler = async (e) => {
@@ -79,6 +99,9 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
       if (input.file instanceof File) {
         formData.append("file", input.file);
       }
+      if (input.profilePhoto instanceof File) {
+        formData.append("profilePhoto", input.profilePhoto);
+      }
 
       const response = await axios.post(`${USER_API_END_POINT}/profile/update`, formData, {
         headers: {
@@ -100,17 +123,47 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
     }
   };
 
+  const displayedAvatar = photoPreview || user?.profile?.profilePhoto || DEFAULT_AVATAR;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Update Profile</DialogTitle>
           <DialogDescription>
-            Keep your personal details, skills, and resume up to date.
+            Keep your photo, personal details, skills, and resume up to date.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submitHandler} className="space-y-4 pt-2">
+          <div className="flex items-center gap-4 rounded-xl border border-border bg-muted/20 p-3">
+            <img
+              src={displayedAvatar}
+              alt="Profile preview"
+              className="size-14 rounded-full object-cover border border-border shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">Profile Photo</p>
+              <p className="text-xs text-muted-foreground truncate">
+                {input.profilePhoto?.name || "PNG, JPG or WEBP (max 5 MB)"}
+              </p>
+            </div>
+            <label
+              htmlFor="profile-photo-upload"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer shrink-0"
+            >
+              <ImagePlus className="size-3.5" />
+              <span>Change</span>
+              <input
+                id="profile-photo-upload"
+                type="file"
+                accept="image/*"
+                onChange={photoChangeHandler}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="profile-name">Full Name</Label>

@@ -63,6 +63,10 @@ export const getCompanyDetailsByUser = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 
@@ -80,6 +84,13 @@ export const getCompanyDetailsById = async (req, res) => {
             })
         }
 
+        if (company.userId.toString() !== req.id) {
+            return res.status(403).json({
+                message: "Forbidden: you do not own this company",
+                success: false,
+            })
+        }
+
         return res.status(200).json({
             company,
             success: true,
@@ -87,6 +98,10 @@ export const getCompanyDetailsById = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 
@@ -96,6 +111,20 @@ export const updateCompany = async (req, res) => {
 
         const { companyName, description, website, location } = req.body;
         const file = req.file;
+
+        const existingCompany = await Company.findById(req.params.id);
+        if (!existingCompany) {
+            return res.status(404).json({
+                message: "Company not found",
+                success: false,
+            })
+        }
+        if (existingCompany.userId.toString() !== req.id) {
+            return res.status(403).json({
+                message: "Forbidden: you do not own this company",
+                success: false,
+            })
+        }
 
         // cloudinary
         let logo = null;
@@ -118,12 +147,6 @@ export const updateCompany = async (req, res) => {
         }
 
         const company = await Company.findByIdAndUpdate(req.params.id, updateData, { new: true });
-        if (!company) {
-            return res.status(404).json({
-                message: "Company not found",
-                success: false,
-            })
-        }
 
         return res.status(200).json({
             message: "Company information updated",
@@ -133,6 +156,10 @@ export const updateCompany = async (req, res) => {
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({
+            message: "Internal server error",
+            success: false,
+        });
     }
 }
 

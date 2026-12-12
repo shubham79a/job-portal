@@ -10,7 +10,7 @@ import PageContainer from "../shared/PageContainer";
 import { Plus, Search } from "lucide-react";
 
 const AdminJobs = () => {
-  useGetAllAdminJobs();
+  const { loading } = useGetAllAdminJobs();
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -52,7 +52,7 @@ const AdminJobs = () => {
         </div>
       </div>
 
-      <AdminJobsTable />
+      <AdminJobsTable loading={loading} />
     </PageContainer>
   );
 };

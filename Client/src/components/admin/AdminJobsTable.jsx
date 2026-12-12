@@ -9,13 +9,13 @@ import {
   TableRow,
 } from "../ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { ExternalLink, Eye, MoreHorizontal, Users } from "lucide-react";
+import { ExternalLink, Eye, Loader2, MoreHorizontal, Users } from "lucide-react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 
-const AdminJobsTable = () => {
+const AdminJobsTable = ({ loading = false }) => {
   const { allAdminJobs, searchJobByText } = useSelector((store) => store.job);
   const navigate = useNavigate();
 
@@ -49,7 +49,16 @@ const AdminJobsTable = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filterJobs.length === 0 ? (
+          {loading && filterJobs.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-4 animate-spin" />
+                  Loading posted jobs...
+                </span>
+              </TableCell>
+            </TableRow>
+          ) : filterJobs.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                 No posted jobs found. Click &ldquo;Post New Job&rdquo; to publish your first opening.

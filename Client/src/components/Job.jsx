@@ -3,6 +3,7 @@ import { Button } from "./ui/button";
 import { Bookmark, MapPin } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import JobBadges from "./shared/JobBadges";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -17,12 +18,19 @@ const daysAgoFunction = (mongodbTime) => {
 
 const Job = ({ job }) => {
   const navigate = useNavigate();
+  const { user } = useSelector((store) => store.auth);
   const [saved, setSaved] = useState(false);
 
   const daysAgo = daysAgoFunction(job?.createdAt);
   const companyName = job?.company?.companyName || "Company";
+  const isSaved = Boolean(user && saved);
 
   const toggleSave = () => {
+    if (!user) {
+      toast.error("Please login to save jobs");
+      navigate("/login");
+      return;
+    }
     setSaved((prev) => {
       const next = !prev;
       toast.success(next ? "Job saved for later" : "Removed from saved jobs");
@@ -42,13 +50,13 @@ const Job = ({ job }) => {
             variant="ghost"
             size="icon"
             onClick={toggleSave}
-            aria-label={saved ? "Unsave job" : "Save job"}
+            aria-label={isSaved ? "Unsave job" : "Save job"}
             className={cn(
               "size-8 rounded-full cursor-pointer",
-              saved ? "text-primary bg-accent" : "text-muted-foreground hover:text-foreground"
+              isSaved ? "text-primary bg-accent" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Bookmark className={cn("size-4", saved && "fill-current")} />
+            <Bookmark className={cn("size-4", isSaved && "fill-current")} />
           </Button>
         </div>
 
@@ -97,12 +105,12 @@ const Job = ({ job }) => {
           onClick={toggleSave}
           className={cn(
             "flex-1 cursor-pointer",
-            saved
+            isSaved
               ? "bg-secondary text-primary hover:bg-secondary/80"
               : "bg-primary hover:bg-[#5b30a6] text-primary-foreground"
           )}
         >
-          {saved ? "Saved" : "Save For Later"}
+          {isSaved ? "Saved" : "Save For Later"}
         </Button>
       </div>
     </article>

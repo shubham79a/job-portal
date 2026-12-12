@@ -10,7 +10,7 @@ import PageContainer from "../shared/PageContainer";
 import { Plus, Search } from "lucide-react";
 
 const Companies = () => {
-  useGetAllCompanies();
+  const { loading } = useGetAllCompanies();
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -52,7 +52,7 @@ const Companies = () => {
         </div>
       </div>
 
-      <CompaniesTable />
+      <CompaniesTable loading={loading} />
     </PageContainer>
   );
 };

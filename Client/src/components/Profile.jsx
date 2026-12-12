@@ -11,6 +11,8 @@ import useGetAppliedJobs from "@/hooks/useGetAppliedJobs";
 import { motion as Motion } from "framer-motion";
 import PageContainer from "./shared/PageContainer";
 
+const DEFAULT_AVATAR = "https://github.com/shadcn.png";
+
 const getInitials = (name = "") =>
   name
     .split(" ")
@@ -70,7 +72,10 @@ function Profile() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-4 sm:gap-5">
             <Avatar className="size-16 sm:size-20 border border-border shrink-0">
-              <AvatarImage src={user?.profile?.profilePhoto} alt={user?.fullname || "Profile"} />
+              <AvatarImage
+                src={user?.profile?.profilePhoto || DEFAULT_AVATAR}
+                alt={user?.fullname || "Profile"}
+              />
               <AvatarFallback className="bg-secondary text-primary font-bold text-lg">
                 {getInitials(user?.fullname)}
               </AvatarFallback>

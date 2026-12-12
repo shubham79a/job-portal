@@ -10,12 +10,12 @@ import {
 } from "../ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { Edit2, ExternalLink, MapPin, MoreHorizontal } from "lucide-react";
+import { Edit2, ExternalLink, Loader2, MapPin, MoreHorizontal } from "lucide-react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 
-const CompaniesTable = () => {
+const CompaniesTable = ({ loading = false }) => {
   const { companies, searchCompanyByText } = useSelector((store) => store.company);
   const navigate = useNavigate();
 
@@ -44,7 +44,16 @@ const CompaniesTable = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filterCompany.length === 0 ? (
+          {loading && filterCompany.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-4 animate-spin" />
+                  Loading companies...
+                </span>
+              </TableCell>
+            </TableRow>
+          ) : filterCompany.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                 No companies found. Click &ldquo;New Company&rdquo; to register your first organization.
